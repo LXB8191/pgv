@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Budgetrip</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    color: #fff;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background: linear-gradient(180deg, #00b4d8 0%, #48cae4 35%, #90e0ef 65%, #ffd6a5 100%);
+    position: relative;
+  }
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 20px 40px; position: relative; z-index: 10;
+  }
+  .logo { font-size: 28px; font-weight: 800; letter-spacing: 1px; }
+  .login-btn {
+    background: #fff; color: #0077b6; border: none; padding: 12px 22px;
+    border-radius: 30px; font-weight: 700; cursor: pointer; font-size: 15px;
+    transition: transform .2s;
+  }
+  .login-btn:hover { transform: scale(1.05); }
+
+  /* Nuages */
+  .cloud {
+    position: absolute; background: #fff; border-radius: 100px; opacity: .85;
+    filter: blur(1px); animation: drift linear infinite;
+  }
+  .cloud::before, .cloud::after {
+    content: ''; position: absolute; background: #fff; border-radius: 50%;
+  }
+  .cloud::before { width: 50%; height: 160%; top: -70%; left: 15%; }
+  .cloud::after { width: 40%; height: 130%; top: -45%; right: 15%; }
+  .c1 { width: 220px; height: 60px; top: 18%; left: -250px; animation-duration: 60s; }
+  .c2 { width: 160px; height: 45px; top: 38%; left: -200px; animation-duration: 80s; animation-delay: -30s; }
+  .c3 { width: 280px; height: 70px; top: 62%; left: -300px; animation-duration: 70s; animation-delay: -10s; }
+  @keyframes drift { to { transform: translateX(calc(100vw + 400px)); } }
+
+  /* Avion 3D */
+  .plane-wrap {
+    position: absolute; top: 22%; left: 6%; z-index: 5;
+    perspective: 900px; width: 260px; height: 260px;
+  }
+  .plane {
+    font-size: 150px; display: block; text-align: center;
+    transform-style: preserve-3d;
+    animation: fly 6s ease-in-out infinite;
+    filter: drop-shadow(0 30px 25px rgba(0,60,100,.45));
+  }
+  @keyframes fly {
+    0%,100% { transform: rotateY(-25deg) rotateX(12deg) rotateZ(-8deg) translateY(0); }
+    50% { transform: rotateY(25deg) rotateX(-8deg) rotateZ(6deg) translateY(-25px); }
+  }
+
+  /* Palmiers */
+  .palm { position: absolute; bottom: 0; font-size: 130px; z-index: 2; opacity: .9; }
+  .palm.left { left: 2%; } .palm.right { right: 2%; transform: scaleX(-1); }
+
+  main {
+    position: relative; z-index: 10; text-align: center;
+    max-width: 760px; margin: 0 auto; padding: 30px 20px 60px;
+  }
+  h1 { font-size: clamp(32px, 5vw, 56px); line-height: 1.15; text-shadow: 0 3px 15px rgba(0,60,100,.4); }
+  .sub { margin-top: 18px; font-size: 14px; opacity: .95; letter-spacing: .5px; }
+
+  .form {
+    margin-top: 40px; background: rgba(255,255,255,.22); backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,.5); border-radius: 24px; padding: 28px;
+    display: grid; gap: 16px; text-align: left;
+  }
+  label { font-size: 13px; font-weight: 600; display: block; margin-bottom: 6px; }
+  input, select {
+    width: 100%; padding: 14px; border-radius: 14px; border: none;
+    font-size: 16px; color: #023e58;
+  }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  /* Curseur à glisser */
+  .slider {
+    position: relative; height: 60px; border-radius: 30px; background: rgba(0,60,100,.35);
+    overflow: hidden; user-select: none; touch-action: none;
+  }
+  .slider-text {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-weight: 700; pointer-events: none;
+  }
+  .handle {
+    position: absolute; top: 5px; left: 5px; width: 50px; height: 50px; border-radius: 50%;
+    background: #fff; color: #0077b6; display: flex; align-items: center; justify-content: center;
+    font-size: 24px; cursor: grab;
+  }
+  .fine { text-align: center; font-size: 12px; opacity: .9; margin-top: 4px; }
+  #result {
+    margin-top: 24px; background: rgba(255,255,255,.9); color: #023e58;
+    border-radius: 20px; padding: 20px; text-align: left; display: none;
+  }
+  #result h3 { margin-bottom: 10px; }
+  #result li { margin-left: 20px; margin-bottom: 6px; }
+
+  /* Modale connexion */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none;
+    align-items: center; justify-content: center; z-index: 50;
+  }
+  .modal {
+    background: #fff; color: #023e58; padding: 30px; border-radius: 20px;
+    width: min(380px, 90%); display: grid; gap: 12px;
+  }
+  .modal button { padding: 12px; border: none; border-radius: 12px; background: #0077b6; color: #fff; font-weight: 700; cursor: pointer; }
+  .modal .close { background: #ddd; color: #333; }
+  @media (max-width: 800px) { .plane-wrap { display: none; } header { padding: 16px 20px; } }
+</style>
+</head>
+<body>
+
+<div class="cloud c1"></div>
+<div class="cloud c2"></div>
+<div class="cloud c3"></div>
+<div class="palm left">🌴</div>
+<div class="palm right">🌴</div>
+
+<header>
+  <div class="logo">Budgetrip</div>
+  <button class="login-btn" id="loginBtn">Se connecter / Créer un compte</button>
+</header>
+
+<div class="plane-wrap"><span class="plane">✈️</span></div>
+
+<main>
+  <h1>Ton voyage, ton budget, zéro mauvaise surprise.</h1>
+  <p class="sub">Destination · Dates · Budget · Budgetrip chiffre tout ton voyage, jour par jour.</p>
+
+  <div class="form">
+    <div>
+      <label for="country">Destination</label>
+      <select id="country"></select>
+    </div>
+    <div class="row">
+      <div>
+        <label for="budget">Budget total (€)</label>
+        <input type="number" id="budget" min="100" step="50" value="1500">
+      </div>
+      <div>
+        <label for="days">Nombre de jours</label>
+        <input type="number" id="days" min="1" max="60" value="7">
+      </div>
+    </div>
+    <div class="slider" id="slider">
+      <div class="slider-text">Glisse pour générer ton plan de voyage →</div>
+      <div class="handle" id="handle">✈</div>
+    </div>
+    <div class="fine">Aperçu gratuit sans carte bancaire</div>
+  </div>
+
+  <div id="result"></div>
+</main>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3>Connexion</h3>
+    <input type="email" placeholder="Email">
+    <input type="password" placeholder="Mot de passe">
+    <button>Se connecter</button>
+    <button>Créer un compte</button>
+    <button class="close" id="closeModal">Fermer</button>
+  </div>
+</div>
+
+<script>
+  // Tous les pays du monde (liste ISO en français via Intl, avec repli manuel)
+  const regionCodes = ["AF","AL","DZ","AD","AO","AG","AR","AM","AU","AT","AZ","BS","BH","BD","BB","BY","BE","BZ","BJ","BT","BO","BA","BW","BR","BN","BG","BF","BI","CV","KH","CM","CA","CF","TD","CL","CN","CO","KM","CG","CD","CR","CI","HR","CU","CY","CZ","DK","DJ","DM","DO","EC","EG","SV","GQ","ER","EE","SZ","ET","FJ","FI","FR","GA","GM","GE","DE","GH","GR","GD","GT","GN","GW","GY","HT","HN","HU","IS","IN","ID","IR","IQ","IE","IL","IT","JM","JP","JO","KZ","KE","KI","KP","KR","XK","KW","KG","LA","LV","LB","LS","LR","LY","LI","LT","LU","MG","MW","MY","MV","ML","MT","MH","MR","MU","MX","FM","MD","MC","MN","ME","MA","MZ","MM","NA","NR","NP","NL","NZ","NI","NE","NG","MK","NO","OM","PK","PW","PS","PA","PG","PY","PE","PH","PL","PT","QA","RO","RU","RW","KN","LC","VC","WS","SM","ST","SA","SN","RS","SC","SL","SG","SK","SI","SB","SO","ZA","SS","ES","LK","SD","SR","SE","CH","SY","TW","TJ","TZ","TH","TL","TG","TO","TT","TN","TR","TM","TV","UG","UA","AE","GB","US","UY","UZ","VU","VA","VE","VN","YE","ZM","ZW"];
+  const names = new Intl.DisplayNames(['fr'], { type: 'region' });
+  const countries = regionCodes.map(c => ({ code: c, name: names.of(c) }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  const select = document.getElementById('country');
+  select.innerHTML = '<option value="">Choisis un pays</option>' +
+    countries.map(c => `<option value="${c.code}">${c.name}</option>`).join('');
+
+  // Coût moyen par jour et par personne (en €), par grande région. À affiner avec de vraies données.
+  const regionCost = {
+    cheap: { label: 'économique', perDay: 45, codes: ['IN','NP','VN','KH','LA','TH','ID','PH','MA','EG','TN','BO','PE','CO','GE','AL','BA','MK','LK','BD','PK','KE','TZ','UG','RW','SN','GH','JO','TR','MX','GT','NI','HN','BG','RO'] },
+    high: { label: 'élevé', perDay: 210, codes: ['CH','NO','IS','DK','SE','FI','JP','SG','AU','NZ','US','CA','GB','IE','LU','AE','QA','MC','LI','MV','BS','BB'] }
+  };
+  function costFor(code) {
+    if (regionCost.cheap.codes.includes(code)) return regionCost.cheap;
+    if (regionCost.high.codes.includes(code)) return regionCost.high;
+    return { label: 'moyen', perDay: 105 };
+  }
+
+  // Curseur à glisser
+  const slider = document.getElementById('slider');
+  const handle = document.getElementById('handle');
+  let dragging = false, startX = 0;
+  const maxX = () => slider.clientWidth - handle.clientWidth - 10;
+
+  function start(e) { dragging = true; startX = (e.touches ? e.touches[0].clientX : e.clientX) - handle.offsetLeft; }
+  function move(e) {
+    if (!dragging) return;
+    const x = (e.touches ? e.touches[0].clientX : e.clientX) - startX;
+    handle.style.left = Math.max(5, Math.min(maxX(), x)) + 'px';
+  }
+  function end() {
+    if (!dragging) return;
+    dragging = false;
+    if (handle.offsetLeft >= maxX() - 5) generate();
+    handle.style.transition = 'left .3s';
+    handle.style.left = '5px';
+    setTimeout(() => handle.style.transition = '', 300);
+  }
+  handle.addEventListener('mousedown', start);
+  handle.addEventListener('touchstart', start);
+  window.addEventListener('mousemove', move);
+  window.addEventListener('touchmove', move);
+  window.addEventListener('mouseup', end);
+  window.addEventListener('touchend', end);
+
+  function generate() {
+    const code = select.value;
+    const budget = +document.getElementById('budget').value;
+    const days = +document.getElementById('days').value;
+    const out = document.getElementById('result');
+    if (!code) { alert('Choisis une destination.'); return; }
+    const c = costFor(code);
+    const name = names.of(code);
+    const estimate = c.perDay * days;
+    const diff = budget - estimate;
+    const verdict = diff >= 0
+      ? `Ton budget est suffisant, il te reste environ ${diff} € de marge.`
+      : `Attention, il te manque environ ${-diff} € pour ce voyage.`;
+    const split = [['Hébergement', .40], ['Nourriture', .25], ['Transports sur place', .15], ['Activités', .15], ['Imprévus', .05]];
+    out.style.display = 'block';
+    out.innerHTML = `<h3>${name} : ${days} jours, coût de la vie ${c.label}</h3>
+      <p>Estimation : environ <strong>${estimate} €</strong> sur place (hors vol), soit ${c.perDay} € par jour.</p>
+      <p style="margin:10px 0">${verdict}</p>
+      <ul>${split.map(([n, p]) => `<li>${n} : ${Math.round(estimate * p)} €</li>`).join('')}</ul>
+      <p style="margin-top:10px;font-size:12px;opacity:.7">Estimation indicative, à remplacer par de vraies données de prix.</p>`;
+    out.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  // Modale de connexion
+  const modalBg = document.getElementById('modalBg');
+  document.getElementById('loginBtn').onclick = () => modalBg.style.display = 'flex';
+  document.getElementById('closeModal').onclick = () => modalBg.style.display = 'none';
+</script>
+</body>
+</html>
